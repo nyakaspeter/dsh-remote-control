@@ -10,15 +10,14 @@ version() { node -p "require('./package.json').version"; }
 tagged() { git rev-parse -q --verify "refs/tags/v$1^{commit}" || true; }
 # Changes only the number: `npm version` would also reformat package.json. The lockfile has it twice.
 set_version() {
-  node -e "
-    const fs = require('fs')
-    const [from, to] = process.argv.slice(1).map((v) => '\"version\": \"' + v + '\"')
-    for (const [file, times] of [['package.json', 1], ['package-lock.json', 2]]) {
-      let text = fs.readFileSync(file, 'utf8')
-      for (let i = 0; i < times; i++) text = text.replace(from, to)
-      fs.writeFileSync(file, text)
+  node -e '
+    const fs = require("fs")
+    for (const [file, times] of [["package.json", 1], ["package-lock.json", 2]]) {
+      let seen = 0
+      fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/"version": "[^"]*"/g, (found) =>
+        (seen++ < times ? `"version": "${process.argv[1]}"` : found)))
     }
-  " "$(version)" "$1"
+  ' "$1"
 }
 output() { echo "$1" | tee -a "${GITHUB_OUTPUT:-/dev/null}"; }
 
