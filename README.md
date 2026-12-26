@@ -37,6 +37,9 @@ Good to know:
 - On other devices, web links open in the device's own browser, as many sites stay blank in DSH's sidebar there. To
   change that, use DSH's setting **Open chat links in** on that device. Outside the app, each browser keeps its own
   choice, separately for each of the Mac's addresses and for the home screen icon. The app's is not affected.
+- A link to `localhost` opens from your Mac there, if its server accepts connections from the network. Many only accept
+  them from the Mac itself until told otherwise: Vite, for example, needs `--host`. Anyone on your network can then open
+  that server without DSH's login. The link is not changed when **Open chat links in** is set to the sidebar.
 - To sign out a device, use **Sign out** next to it in Settings → Remote control. It is cut off at once, but shows its
   last screen until it is reloaded. To get in again it needs the new login link or your approval, as the old link stops
   working. Your other devices stay signed in.

@@ -207,7 +207,8 @@ test('a chat link opens in the browser of a phone and in the sidebar of the app,
   mkdirSync(folder)
   const { workspace } = await desk('workspace/create', { request: { path: folder } })
   const { sessionId } = await desk('session/create', { request: { workspaceId: workspace.workspaceId ?? workspace.id } })
-  await desk('session/prompt', { request: { requestId: randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text: `link: ${address}` }] } })
+  const ask = (url) => desk('session/prompt', { request: { requestId: randomUUID(), sessionId, mode: 'queue', content: [{ type: 'text', text: `link: ${url}` }] } })
+  await ask(address)
   const browser = await openBrowser({ dir: mkdtempSync(join(root, 'links-')), host: HOST, port, from: port })
   const openChat = async (page) => {
     await page.open((await own('state')).addresses.find(({ host }) => host === HOST).link)
@@ -222,18 +223,19 @@ test('a chat link opens in the browser of a phone and in the sidebar of the app,
   const tapLink = async (page) => {
     // The list of chats covers the link until it has slid out.
     await page.until(`(() => {
-      const link = [...document.links].find(({ innerText }) => innerText === 'a link')
+      const link = [...document.links].findLast(({ innerText }) => innerText === 'a link')
       const box = link.getBoundingClientRect()
       return link.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
     })()`, 'the link to be uncovered')
     await page.click('a link')
   }
-  /** The test browser cannot reach the site, so only that a tab was opened for it counts. */
-  const opensTab = async (page) => {
-    for (let i = 0; !(await page.tabs()).includes(address); i++) { assert.ok(i < 100, `no tab for ${address}`); await sleep(100) }
+  /** The test browser cannot reach the sites, so only the tabs that were opened for them count, the newest last. */
+  const opensTab = async (page, ...urls) => {
+    const url = urls.at(-1)
+    for (let i = 0; !(await page.tabs()).includes(url); i++) { assert.ok(i < 100, `no tab for ${url} but ${await page.tabs()}`); await sleep(100) }
     await sleep(500)
-    assert.deepEqual((await page.tabs()).sort(), [origin, address])
-    assert.equal(await page.run('document.querySelectorAll("iframe").length'), 0)
+    assert.deepEqual((await page.tabs()).sort(), [await page.run('location.href'), ...urls].sort())
+    assert.equal(await page.run(`document.querySelector('iframe[src="${url}"]')`), null)
     await page.see('Here is a link.')
     await page.show()
   }
@@ -252,7 +254,7 @@ test('a chat link opens in the browser of a phone and in the sidebar of the app,
     ])
     await openChat(phone)
     await tapLink(phone)
-    await opensTab(phone)
+    await opensTab(phone, address)
 
     await mac.open(desktop.url)
     await mac.click('Fake answer.')
@@ -295,6 +297,19 @@ test('a chat link opens in the browser of a phone and in the sidebar of the app,
     await phone.see('Agent presets')
     assert.doesNotMatch(await phone.run('document.body.innerText'), /Remote (connection|control)/)
     await step(phone, 'menu-phone')
+
+    // "localhost" is the Mac in the app, but would be the phone on the phone.
+    const [atHome, fromPhone] = ['localhost', HOST].map((host) => `http://${host}:3000/page?a=1#b`)
+    await closeSettings(phone)
+    await phone.click('Collapse sidebar')
+    await closeSettings(mac)
+    await ask(atHome)
+    for (const page of [phone, mac]) await page.until('[...document.links].filter(({ innerText }) => innerText === "a link").length === 2')
+    await phone.run('localStorage.removeItem("dsh-remote-control.links")')
+    await tapLink(phone)
+    await opensTab(phone, address, fromPhone)
+    await mac.click('a link')
+    await opensTab(mac, atHome)
     assert.deepEqual(phone.errors.concat(mac.errors), [])
   } finally {
     await browser.close()

@@ -221,12 +221,17 @@ window.__ModuleLoader__.load({
       })
     }
 
+    const LOCAL = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/
+
     /** DSH opens chat links in its sidebar, which is only an iframe outside the app, and many sites refuse to load in
      * one. This keeps the click from DSH, so that the browser follows the link itself. */
     const openInOwnBrowser = (event) => {
-      if (ownChoice() === 'sidebar' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      if (ownChoice() === 'sidebar') return
       const link = event.target.closest?.('a[href]')
-      if (!link || !/^https?:$/.test(link.protocol) || link.origin === location.origin) return
+      if (!link || !/^https?:$/.test(link.protocol)) return
+      // The agent means a server on the Mac, but here "localhost" is this device.
+      if (LOCAL.test(link.hostname) && !LOCAL.test(location.hostname)) link.hostname = location.hostname
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.origin === location.origin) return
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
       event.stopPropagation()
