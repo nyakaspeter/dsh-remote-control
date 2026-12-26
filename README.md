@@ -84,6 +84,11 @@ dsh plugin --profile desktop add link:/path/to/dsh-remote-control
 Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0.3.0-rc.5. This needs macOS, but
 `node --test test/network.test.mjs`, which imitates the networks of all three systems, runs anywhere.
 
+Every push to `main` becomes a release. Give commits [conventional](https://www.conventionalcommits.org) titles, then run
+`npm test` and `npm run bump` before pushing. The second one works out the version from the titles (`feat` and breaking
+changes raise the middle number, anything else the last one) and puts it into the last commit. GitHub then runs only the
+network tests, on Windows, and publishes the release. The steps are in `scripts/release.sh`.
+
 If something stops working after a DSH update, check these first:
 
 - the `connection` entry in `cordis.patch.yml`, which replaces all of DSH's own settings for it (now only `trustedHosts`)
