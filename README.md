@@ -48,10 +48,14 @@ Good to know:
 
 ## Install
 
-```sh
-npm install --omit=peer
-dsh plugin --profile desktop add link:/path/to/dsh-remote-control
+It works with the macOS app. In DSH, open **Plugins → Add plugin**, paste the address of this repository, enable the
+plugin, then quit and reopen DSH:
+
+```text
+https://github.com/nyakaspeter/dsh-remote-control
 ```
+
+To update it, add the address again and restart DSH.
 
 To use another port, add this to `~/.dsh/profiles/desktop/cordis.patch.yml`:
 
@@ -62,6 +66,13 @@ To use another port, add this to `~/.dsh/profiles/desktop/cordis.patch.yml`:
 ```
 
 ## Development
+
+To run it from a folder, so that your changes are used:
+
+```sh
+npm install --omit=peer
+dsh plugin --profile desktop add link:/path/to/dsh-remote-control
+```
 
 `npm test` starts a separate copy of the installed app's server with a fake model and opens it in a headless
 Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0.3.0-rc.5.

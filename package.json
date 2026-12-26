@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Open the running DeepSeek Harness app in the browser of your phone or another computer on your home network.",
   "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nyakaspeter/dsh-remote-control.git"
+  },
+  "homepage": "https://github.com/nyakaspeter/dsh-remote-control#readme",
   "license": "ISC",
   "private": true,
   "type": "module",
