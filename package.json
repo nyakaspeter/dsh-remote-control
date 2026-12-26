@@ -1,6 +1,6 @@
 {
   "name": "dsh-remote-control",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Open the running DeepSeek Harness app in the browser of your phone or another computer on your home network.",
   "icon": "./icon.svg",
   "repository": {

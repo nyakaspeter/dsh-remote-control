@@ -29,7 +29,7 @@ jobs:
         run: bash scripts/release.sh pick
       # The other tests need the DSH app and run on a Mac, before pushing.
       - if: steps.pick.outputs.version
-        run: node --test test/network.test.mjs
+        run: node --test test/network.test.mjs test/update.test.mjs
       - if: steps.pick.outputs.version
         run: npm pack
       - name: Publish the release

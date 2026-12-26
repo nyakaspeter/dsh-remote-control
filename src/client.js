@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const {
       Button, IconGlobeOutlineRegular, IconRemoteConnectionOutlineMedium, IconRemoteConnectionOutlineRegular,
-      Modal, SegmentedControl, Switch, useClipboardCopy,
+      Modal, SegmentedControl, Switch, Tag, useClipboardCopy,
     } = require('@deepseek-ai/dsh-client-ui-primitives')
     const h = React.createElement
 
@@ -237,9 +237,39 @@ window.__ModuleLoader__.load({
       event.stopPropagation()
     }
 
+    // DSH only looks for new versions of plugins from its catalog and npm. This asks GitHub, at most once a day.
+    const RELEASES = 'https://api.github.com/repos/nyakaspeter/dsh-remote-control/releases/latest'
+    const CHECKED = 'dsh-remote-control.latest-release'
+    const latestRelease = async () => {
+      const known = JSON.parse(localStorage.getItem(CHECKED) ?? 'null')
+      if (known && Date.now() - known.checkedAt < 24 * 60 * 60 * 1000) return known
+      const response = await fetch(RELEASES)
+      if (!response.ok) throw new Error(`GitHub answered with error ${response.status}`)
+      const { tag_name: tag, html_url: url } = await response.json()
+      const release = { version: tag.replace(/^v/, ''), url, checkedAt: Date.now() }
+      localStorage.setItem(CHECKED, JSON.stringify(release))
+      return release
+    }
+
+    /** Next to the version on this plugin's page, when there is a newer one. */
+    function UpdateTag({ subject }) {
+      const installed = subject.kind === 'bundle' && subject.pkg.name === 'dsh-remote-control' ? subject.pkg.version : undefined
+      const [release, setRelease] = React.useState(null)
+      React.useEffect(() => {
+        if (installed) latestRelease().then(setRelease, () => {}) // no answer, no tag
+      }, [installed])
+      if (!installed || !release || release.version.localeCompare(installed, 'en', { numeric: true }) <= 0) return null
+      return h('a', {
+        href: release.url, target: '_blank', rel: 'noopener noreferrer', style: { textDecoration: 'none' },
+        title: 'Open the release page. To update, add the address of the repository again and restart DSH.',
+      }, h(Tag, { tone: 'info' }, `Update available: v${release.version}`))
+    }
+
     return {
       inject: ['slots', 'remote', 'remote.remoteConnection', 'remote.deviceHub'],
       apply(ctx) {
+        ctx.slots.inject('plugins.detail.badge', () => ctx.slots.register({ name: 'plugins.detail.badge', id: 'dsh-remote-control' }, UpdateTag))
+
         if (!('dshDesktop' in globalThis)) {
           ctx.effect(() => {
             document.addEventListener('click', openInOwnBrowser, true)

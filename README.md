@@ -61,7 +61,8 @@ plugin, then quit and reopen DSH:
 https://github.com/nyakaspeter/dsh-remote-control
 ```
 
-To update it, add the address again and restart DSH.
+When there is a newer version, the plugin's page in **Plugins** shows **Update available**. It asks GitHub for this at most
+once a day. To update, add the address again and restart DSH.
 
 To use another port, add this to `~/.dsh/profiles/desktop/cordis.patch.yml`:
 
@@ -87,7 +88,7 @@ Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0
 Every push to `main` becomes a release. Give commits [conventional](https://www.conventionalcommits.org) titles, then run
 `npm test` and `npm run bump` before pushing. The second one works out the version from the titles (`feat` and breaking
 changes raise the middle number, anything else the last one) and puts it into the last commit. GitHub then runs only the
-network tests, on Windows, and publishes the release. The steps are in `scripts/release.sh`.
+tests that do not need the app, on Windows, and publishes the release. The steps are in `scripts/release.sh`.
 
 If something stops working after a DSH update, check these first:
 
