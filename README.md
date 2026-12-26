@@ -1,0 +1,80 @@
+# Remote control for DeepSeek Harness
+
+Opens the DeepSeek Harness app that is running on your Mac in the browser of your phone or another computer: the
+same sessions, live.
+
+The app only listens on this Mac, on a port that changes with every start. This plugin opens port 4750 on your
+home network and passes everything on. DSH's own login and its host and origin checks stay in place.
+
+## Use
+
+In DSH, open Settings → Remote control and turn it on. Scan the code with your phone, or use **Copy login link** and open
+the link on another computer. After that, the address is enough there. The login lasts 30 days and survives restarts
+of DSH. The code and the link change with every start of DSH, and when you sign out a device.
+
+You can also open the address without the code and choose **Request to pair**. The request then shows up in Settings →
+Remote control, where you compare the codes and approve or deny it. Below that are the devices that are signed in.
+
+You can use either of the Mac's addresses, but a login only counts for the one it was made on:
+
+- `http://<name>.local:4750/` stays the same when the Mac's IP changes, but some devices and networks do not support it.
+- `http://<IP>:4750/` works on every device. If the Mac gets another IP, restart DSH and sign in again.
+
+### On the home screen
+
+On an iPhone, open DSH in Safari and choose Share → Add to Home Screen. It then opens full screen, like an app. iOS keeps
+its login apart from Safari's, so choose **Request to pair** the first time you open it and allow it in the settings.
+Use the `.local` address for this, as the icon always opens the address it was added from.
+
+On Android, Chrome may only add a shortcut that opens in the browser, because the address is not HTTPS. This is not tested.
+
+Good to know:
+
+- A signed-in device can do everything you can in DSH, including running commands on your Mac.
+- The connection is not encrypted. Turn it off on networks you do not trust, and never open the port to the internet.
+- Turning it off cuts every device off. One that was signed in can get in again when you turn it back on.
+- Other devices get DSH's own folder picker. The app on your Mac keeps the one from macOS.
+- On other devices, web links open in the device's own browser, as many sites stay blank in DSH's sidebar there. To
+  change that, use DSH's setting **Open chat links in** on that device. Outside the app, each browser keeps its own
+  choice, separately for each of the Mac's addresses and for the home screen icon. The app's is not affected.
+- To sign out a device, use **Sign out** next to it in Settings → Remote control. It is cut off at once, but shows its
+  last screen until it is reloaded. To get in again it needs the new login link or your approval, as the old link stops
+  working. Your other devices stay signed in.
+- The plugin hides DSH's own Settings → Remote connection page on other devices, as its address and link only work on
+  this Mac. Where DSH's login page sends you there, use Settings → Remote control in the app instead.
+
+## Install
+
+```sh
+npm install --omit=peer
+dsh plugin --profile desktop add link:/path/to/dsh-remote-control
+```
+
+To use another port, add this to `~/.dsh/profiles/desktop/cordis.patch.yml`:
+
+```yaml
+- id: remote-control
+  config:
+    port: 4751
+```
+
+## Development
+
+`npm test` starts a separate copy of the installed app's server with a fake model and opens it in a headless
+Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0.3.0-rc.5.
+
+If something stops working after a DSH update, check these first:
+
+- the `connection` entry in `cordis.patch.yml`, which replaces all of DSH's own settings for it (now only `trustedHosts`)
+- the `webserver/entry-url` event, which gives the token of DSH's own login link, and the `webserver/request` event,
+  where the plugin puts it in place of its own. Other devices only ever get a link with the plugin's token, as DSH's
+  cannot be replaced without a restart
+- `remoteConnection.pairingRequests` and `decidePairing`, used to allow or deny requests, and `deviceHub.list`
+- `deviceHub.logouts.request`, used to sign out a device. It is internal to DSH, whose public `requestLogout` refuses
+  the app
+- `__DSH_DIRECTORY_PICKER_BACKEND__`, which keeps the native folder picker in the app
+- the `settings.section` and `settings.section.icon` slots and `dshDesktop`, used for the settings page, and to hide
+  DSH's `remote-connection` one on other devices by the button around its icon
+- chat links being normal links (`a[href]`) that DSH only opens in its sidebar from a click handler of its own. The
+  plugin keeps the click from it on other devices, so that the browser follows the link
+- the `link-opening` row in the `settings.general.group.interaction.item` slot, which gets its own choice per browser

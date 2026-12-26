@@ -1,0 +1,35 @@
+{
+  "name": "dsh-remote-control",
+  "version": "0.1.0",
+  "description": "Open the running DeepSeek Harness app in the browser of your phone or another computer on your home network.",
+  "icon": "./icon.svg",
+  "license": "ISC",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "locale", "icon.svg", "cordis.patch.yml", "README.md"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "uqr": "^0.1.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent": "*"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml", "platforms": ["darwin"] },
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-remote-connection", "@deepseek-ai/dsh-client-ui-settings-general"]
+    }
+  }
+}

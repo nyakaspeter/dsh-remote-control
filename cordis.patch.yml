@@ -1,0 +1,16 @@
+# DSH only answers to addresses it trusts, so this adds this Mac's own on the network: the IPs it has when DSH
+# starts, and its name, such as "my-mac.local". It must never throw: DSH does not start without `connection`.
+- id: connection
+  config:
+    trustedHosts: !!js >-
+      [...ctx.webStartup.trustedHosts, ...[
+        () => Object.entries(process.getBuiltinModule('node:os').networkInterfaces()).filter(([name]) => name.startsWith('en'))
+          .flatMap(([, all]) => all).filter(({ family }) => family === 'IPv4').map(({ address }) => address),
+        () => [/^(?!xn--)[a-z0-9-]+$/.exec(process.getBuiltinModule('node:child_process')
+          .execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8' }).trim().toLowerCase())[0] + '.local'],
+      ].flatMap((find) => { try { return find() } catch { return [] } })]
+- insert:
+    - id: remote-control
+      name: dsh-remote-control
+      config:
+        port: 4750
