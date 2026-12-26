@@ -1,23 +1,13 @@
-import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { get } from 'node:http'
 import { connect, createServer } from 'node:net'
-import { networkInterfaces } from 'node:os'
 import { json } from 'node:stream/consumers'
 import { renderSVG } from 'uqr'
+import { ip, localName } from './network.js'
 
 export const name = 'dsh-remote-control'
 export const inject = ['webServer']
-
-/** This Mac's IP on the network, by cable or Wi-Fi; not the ones of VPNs and virtual machines. */
-const ip = () => Object.entries(networkInterfaces()).filter(([name]) => name.startsWith('en')).flatMap(([, all]) => all)
-  .find(({ family, address }) => family === 'IPv4' && !address.startsWith('169.254.'))?.address
-
-/** The name this Mac announces on the network, which stays the same when its IP changes. */
-const localName = () => {
-  try { return `${execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8' }).trim().toLowerCase()}.local` } catch {}
-}
 
 /** Passes everything on a fixed port to DSH's own, which changes with every start. DSH itself checks who gets in. */
 export function apply(ctx, { port }) {
@@ -94,8 +84,9 @@ export function apply(ctx, { port }) {
 
   const state = async () => {
     if (!server) return { on: false, error }
-    if (!ip()) return { on: true, error: 'This Mac is not connected to a network.' }
-    return { on: true, addresses: await Promise.all([localName(), ip()].filter(Boolean).map(describe)) }
+    const address = await ip()
+    if (!address) return { on: true, error: 'This computer is not connected to a network.' }
+    return { on: true, addresses: await Promise.all([localName(), address].filter(Boolean).map(describe)) }
   }
 
   // With remote addresses to trust, DSH uses its own folder picker everywhere. The app's window can still open the

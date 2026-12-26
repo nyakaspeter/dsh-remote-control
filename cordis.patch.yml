@@ -1,13 +1,20 @@
-# DSH only answers to addresses it trusts, so this adds this Mac's own on the network: the IPs it has when DSH
-# starts, and its name, such as "my-mac.local". It must never throw: DSH does not start without `connection`.
+# DSH only answers to addresses it trusts, so this adds this computer's own: the IPs it has when DSH starts, and the
+# name it announces on the network, such as "my-computer.local", which is found the same way as in `src/network.js`.
+# It must never throw: DSH does not start without `connection`.
 - id: connection
   config:
     trustedHosts: !!js >-
       [...ctx.webStartup.trustedHosts, ...[
-        () => Object.entries(process.getBuiltinModule('node:os').networkInterfaces()).filter(([name]) => name.startsWith('en'))
-          .flatMap(([, all]) => all).filter(({ family }) => family === 'IPv4').map(({ address }) => address),
-        () => [/^(?!xn--)[a-z0-9-]+$/.exec(process.getBuiltinModule('node:child_process')
-          .execFileSync('/usr/sbin/scutil', ['--get', 'LocalHostName'], { encoding: 'utf8' }).trim().toLowerCase())[0] + '.local'],
+        () => Object.values(process.getBuiltinModule('node:os').networkInterfaces()).flat()
+          .filter(({ family, internal }) => family === 'IPv4' && !internal).map(({ address }) => address),
+        () => {
+          const ask = (program, ...args) => process.getBuiltinModule('node:child_process')
+            .execFileSync(program, args, { encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+          const name = process.platform === 'darwin' ? ask('/usr/sbin/scutil', '--get', 'LocalHostName')
+            : process.platform === 'linux' ? ask('busctl', '--auto-start=no', 'call', 'org.freedesktop.Avahi', '/', 'org.freedesktop.Avahi.Server', 'GetHostName').slice(3, -1)
+            : process.getBuiltinModule('node:os').hostname().split('.')[0];
+          return [/^(?!xn--)[a-z0-9-]+$/.exec(name.toLowerCase())[0] + '.local'];
+        },
       ].flatMap((find) => { try { return find() } catch { return [] } })]
 - insert:
     - id: remote-control

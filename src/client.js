@@ -87,7 +87,7 @@ window.__ModuleLoader__.load({
       return h(Group, { title: 'Pairing requests' },
         h('p', { style: small }, 'Open this app on the other device and request pairing. Compare the codes before approving.'),
         error && h(Failure, null, error),
-        // DSH also shows the IP a request came from. Here that is always this Mac's own, as this plugin passes it on.
+        // DSH also shows the IP a request came from. Here that is always this computer's own, as this plugin passes it on.
         requests.map(({ id, code }) => h('div', {
           key: id, role: 'group', 'aria-label': 'Pairing request',
           style: { ...row, gap: 12, padding: 12, border: '0.5px solid var(--dsw-alias-border-l2)', borderRadius: 'var(--dsw-radius-md)' },
@@ -190,14 +190,14 @@ window.__ModuleLoader__.load({
           h(SignIn, { addresses: state.addresses }),
           h(Requests, { remoteConnection }),
           h(Devices, { deviceHub, onChange: setState }),
-          h('p', { style: small }, 'Signed-in devices can do everything you can here, including running commands on this Mac. '
+          h('p', { style: small }, 'Signed-in devices can do everything you can here, including running commands on this computer. '
             + 'The connection is not encrypted, so turn this off on networks you do not trust.')))
     }
 
     const LINKS = 'dsh-remote-control.links'
     const ownChoice = () => (localStorage.getItem(LINKS) === 'sidebar' ? 'sidebar' : 'new-tab')
 
-    /** DSH saves "Open chat links in" on the Mac, for all devices. This makes the same setting save it in this browser. */
+    /** DSH saves "Open chat links in" for all devices together. This makes the same setting save it in this browser. */
     const separateLinkSetting = (ctx) => {
       const name = 'settings.general.group.interaction.item'
       ctx.slots.inject(name, () => {
@@ -211,7 +211,7 @@ window.__ModuleLoader__.load({
           const setLinkOpening = (choice) => { localStorage.setItem(LINKS, choice); keep() }
           keep()
           stops.push(
-            linkOpening.subscribe(keep), // DSH sets it again when it is changed on the Mac
+            linkOpening.subscribe(keep), // DSH sets it again when it is changed in the app
             ctx.slots.register({ ...row.options, name, priority: -1, locale: row.locale, inject: () => ({ ...dsh, setLinkOpening }) }, row.component),
           )
         }
@@ -229,7 +229,7 @@ window.__ModuleLoader__.load({
       if (ownChoice() === 'sidebar') return
       const link = event.target.closest?.('a[href]')
       if (!link || !/^https?:$/.test(link.protocol)) return
-      // The agent means a server on the Mac, but here "localhost" is this device.
+      // The agent means a server on DSH's computer, but here "localhost" is this device.
       if (LOCAL.test(link.hostname) && !LOCAL.test(location.hostname)) link.hostname = location.hostname
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.origin === location.origin) return
       link.target = '_blank'
@@ -246,8 +246,8 @@ window.__ModuleLoader__.load({
             return () => document.removeEventListener('click', openInOwnBrowser, true)
           })
           separateLinkSetting(ctx)
-          // DSH's own "Remote connection" page has an address that only works on this Mac, and the app's page does the
-          // rest. DSH has no way to remove a page, but lets its icon be replaced, and this one hides the button it is in.
+          // DSH's own "Remote connection" page has an address that only works on DSH's computer, and the app's page does
+          // the rest. DSH has no way to remove a page, but lets its icon be replaced, and this one hides its button.
           ctx.slots.inject('settings.section.icon', () => ctx.slots.register(
             { name: 'settings.section.icon', id: 'remote-connection' },
             () => h('style', { className: 'dsh-remote-control-hide' }, 'button:has(.dsh-remote-control-hide) { display: none }'),

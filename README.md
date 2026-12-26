@@ -1,10 +1,12 @@
 # Remote control for DeepSeek Harness
 
-Opens the DeepSeek Harness app that is running on your Mac in the browser of your phone or another computer: the
+Opens the DeepSeek Harness app that is running on your computer in the browser of your phone or another computer: the
 same sessions, live.
 
-The app only listens on this Mac, on a port that changes with every start. This plugin opens port 4750 on your
-home network and passes everything on. DSH's own login and its host and origin checks stay in place.
+The app only listens on the computer it runs on, on a port that changes with every start. This plugin opens port 4750 on
+your home network and passes everything on. DSH's own login and its host and origin checks stay in place.
+
+It is made for macOS, Windows and Linux, but so far only used on macOS.
 
 ## Use
 
@@ -15,10 +17,14 @@ of DSH. The code and the link change with every start of DSH, and when you sign 
 You can also open the address without the code and choose **Request to pair**. The request then shows up in Settings →
 Remote control, where you compare the codes and approve or deny it. Below that are the devices that are signed in.
 
-You can use either of the Mac's addresses, but a login only counts for the one it was made on:
+You can use either of the computer's addresses, but a login only counts for the one it was made on:
 
-- `http://<name>.local:4750/` stays the same when the Mac's IP changes, but some devices and networks do not support it.
-- `http://<IP>:4750/` works on every device. If the Mac gets another IP, restart DSH and sign in again.
+- `http://<name>.local:4750/` stays the same when the computer's IP changes, but some devices and networks do not support
+  it. On Linux it needs Avahi, which many distributions come with. Without it, only the IP is shown.
+- `http://<IP>:4750/` works on every device. If the computer gets another IP, restart DSH and sign in again.
+
+If neither opens, a firewall may be blocking port 4750. Windows may ask about this when you first turn it on: allow DSH on
+private networks, and make sure that your home network is set as one.
 
 ### On the home screen
 
@@ -30,25 +36,25 @@ On Android, Chrome may only add a shortcut that opens in the browser, because th
 
 Good to know:
 
-- A signed-in device can do everything you can in DSH, including running commands on your Mac.
+- A signed-in device can do everything you can in DSH, including running commands on your computer.
 - The connection is not encrypted. Turn it off on networks you do not trust, and never open the port to the internet.
 - Turning it off cuts every device off. One that was signed in can get in again when you turn it back on.
-- Other devices get DSH's own folder picker. The app on your Mac keeps the one from macOS.
+- Other devices get DSH's own folder picker. The app itself keeps the one of your system.
 - On other devices, web links open in the device's own browser, as many sites stay blank in DSH's sidebar there. To
   change that, use DSH's setting **Open chat links in** on that device. Outside the app, each browser keeps its own
-  choice, separately for each of the Mac's addresses and for the home screen icon. The app's is not affected.
-- A link to `localhost` opens from your Mac there, if its server accepts connections from the network. Many only accept
-  them from the Mac itself until told otherwise: Vite, for example, needs `--host`. Anyone on your network can then open
-  that server without DSH's login. The link is not changed when **Open chat links in** is set to the sidebar.
+  choice, separately for each of the computer's addresses and for the home screen icon. The app's is not affected.
+- A link to `localhost` opens from the computer DSH runs on, if its server accepts connections from the network. Many only
+  accept them from that computer itself until told otherwise: Vite, for example, needs `--host`. Anyone on your network can
+  then open that server without DSH's login. The link is not changed when **Open chat links in** is set to the sidebar.
 - To sign out a device, use **Sign out** next to it in Settings → Remote control. It is cut off at once, but shows its
   last screen until it is reloaded. To get in again it needs the new login link or your approval, as the old link stops
   working. Your other devices stay signed in.
 - The plugin hides DSH's own Settings → Remote connection page on other devices, as its address and link only work on
-  this Mac. Where DSH's login page sends you there, use Settings → Remote control in the app instead.
+  the computer DSH runs on. Where DSH's login page sends you there, use Settings → Remote control in the app instead.
 
 ## Install
 
-It works with the macOS app. In DSH, open **Plugins → Add plugin**, paste the address of this repository, enable the
+It works with the DSH desktop app. In DSH, open **Plugins → Add plugin**, paste the address of this repository, enable the
 plugin, then quit and reopen DSH:
 
 ```text
@@ -75,7 +81,8 @@ dsh plugin --profile desktop add link:/path/to/dsh-remote-control
 ```
 
 `npm test` starts a separate copy of the installed app's server with a fake model and opens it in a headless
-Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0.3.0-rc.5.
+Brave. It does not touch `~/.dsh` or the running app. It was built against DSH 0.3.0-rc.5. This needs macOS, but
+`node --test test/network.test.mjs`, which imitates the networks of all three systems, runs anywhere.
 
 If something stops working after a DSH update, check these first:
 
